@@ -1,3 +1,6 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import AdmZip from 'adm-zip';
 
 export interface CorpCodeEntry {
@@ -6,7 +9,10 @@ export interface CorpCodeEntry {
   stockCode: string;
 }
 
-let cache: CorpCodeEntry[] | null = null;
+const TMP_CACHE = join(tmpdir(), 'dart-corp-codes.json');
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+let memoryCache: CorpCodeEntry[] | null = null;
 let loading: Promise<CorpCodeEntry[]> | null = null;
 
 function parseCorpXml(xml: string): CorpCodeEntry[] {
@@ -17,16 +23,47 @@ function parseCorpXml(xml: string): CorpCodeEntry[] {
   while ((match = listRegex.exec(xml)) !== null) {
     const corpCode = match[1]?.trim();
     const corpName = match[2]?.trim();
-    const stockCode = match[3]?.trim();
-    if (corpCode && corpName) {
-      entries.push({ corpCode, corpName, stockCode: stockCode ?? '' });
+    const stockCode = (match[3]?.trim() ?? '').replace(/\s/g, '');
+    if (corpCode && corpName && stockCode.length >= 6) {
+      entries.push({ corpCode, corpName, stockCode });
     }
   }
   return entries;
 }
 
+function readTmpCache(): CorpCodeEntry[] | null {
+  try {
+    if (!existsSync(TMP_CACHE)) return null;
+    const raw = readFileSync(TMP_CACHE, 'utf8');
+    const parsed = JSON.parse(raw) as { savedAt: number; entries: CorpCodeEntry[] };
+    if (Date.now() - parsed.savedAt > CACHE_TTL_MS) return null;
+    return parsed.entries;
+  } catch {
+    return null;
+  }
+}
+
+function writeTmpCache(entries: CorpCodeEntry[]) {
+  try {
+    writeFileSync(
+      TMP_CACHE,
+      JSON.stringify({ savedAt: Date.now(), entries }),
+      'utf8',
+    );
+  } catch {
+    // /tmp may be unavailable in some environments — memory cache still works
+  }
+}
+
 export async function loadCorpCodes(apiKey: string): Promise<CorpCodeEntry[]> {
-  if (cache) return cache;
+  if (memoryCache) return memoryCache;
+
+  const tmp = readTmpCache();
+  if (tmp) {
+    memoryCache = tmp;
+    return memoryCache;
+  }
+
   if (loading) return loading;
 
   loading = (async () => {
@@ -43,8 +80,9 @@ export async function loadCorpCodes(apiKey: string): Promise<CorpCodeEntry[]> {
       throw new Error('고유번호 XML 파일을 찾을 수 없습니다.');
     }
     const xml = xmlEntry.getData().toString('utf8');
-    cache = parseCorpXml(xml);
-    return cache;
+    memoryCache = parseCorpXml(xml);
+    writeTmpCache(memoryCache);
+    return memoryCache;
   })();
 
   try {
