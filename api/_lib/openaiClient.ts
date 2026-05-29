@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { ApiError } from './errors';
+import { ApiError } from './errors.js';
 
 const MODEL = 'gpt-4.1-mini';
 

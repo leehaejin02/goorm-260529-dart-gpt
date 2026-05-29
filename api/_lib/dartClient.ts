@@ -1,6 +1,6 @@
 import AdmZip from 'adm-zip';
-import { ApiError, dartErrorMessage, httpStatusForDart } from './errors';
-import { searchCorpCodes, type CorpCodeEntry } from './corpCodeCache';
+import { ApiError, dartErrorMessage, httpStatusForDart } from './errors.js';
+import { searchCorpCodes, type CorpCodeEntry } from './corpCodeCache.js';
 
 const BASE = 'https://opendart.fss.or.kr/api';
 

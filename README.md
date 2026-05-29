@@ -174,6 +174,11 @@ npm run build
 - `CompanyPage` **React.lazy** 코드 스플리팅
 - 다크 모드 금융 대시보드 UI, 모바일 `grid` 반응형
 
+### 8. Vercel API 500 (TS2835 import 확장자)
+
+- **원인:** Vercel이 `api/`를 NodeNext ESM으로 빌드할 때 `./_lib/dartClient`처럼 확장자 없는 import에서 TS2835 발생 → 서버리스 함수 런타임 500
+- **해결:** `api/**/*.ts` 상대 import를 `./_lib/dartClient.js` 형식으로 통일, `api/tsconfig.json` 추가
+
 ---
 
 ## MVP 범위

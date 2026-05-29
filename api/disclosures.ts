@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { getDisclosures } from './_lib/dartClient';
-import { ApiError } from './_lib/errors';
+import { getDisclosures } from './_lib/dartClient.js';
+import { ApiError } from './_lib/errors.js';
 
 function cors(res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
